@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Личный дашборд</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --surface2: #f0f0f0;
+    --border: #e0e0e0;
+    --text: #1a1a1a;
+    --text2: #555;
+    --accent: #4f46e5;
+    --accent-light: #eef2ff;
+    --high: #ef4444;
+    --mid: #f59e0b;
+    --low: #22c55e;
+    --orange: #f97316;
+    --green: #16a34a;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+    --radius: 12px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #222230;
+    --border: #2e2e40;
+    --text: #e8e8f0;
+    --text2: #9090aa;
+    --accent: #818cf8;
+    --accent-light: #1e1e40;
+    --shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5; transition: background .3s, color .3s; }
+
+  /* ── Layout ── */
+  .app { max-width: 960px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 1.3rem; font-weight: 700; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .date-label { color: var(--text2); font-size: 0.85rem; }
+
+  /* ── Theme toggle ── */
+  .theme-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; color: var(--text); font-size: 1rem; transition: background .2s; }
+  .theme-btn:hover { background: var(--border); }
+
+  /* ── Reminder banner ── */
+  .reminder { background: #fef9c3; border: 1px solid #fde047; color: #713f12; border-radius: var(--radius); padding: 10px 16px; margin-bottom: 16px; font-size: 0.88rem; font-weight: 500; }
+  [data-theme="dark"] .reminder { background: #2d2200; border-color: #7a6000; color: #fde047; }
+
+  /* ── Stats bar ── */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; text-align: center; box-shadow: var(--shadow); }
+  .stat-card .val { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+  .stat-card .lbl { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-track { background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+  .progress-fill { background: var(--accent); height: 100%; border-radius: 99px; transition: width .5s; }
+  .progress-label { font-size: 0.78rem; color: var(--text2); margin-top: 4px; }
+
+  /* ── Health tracker ── */
+  .section-title { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+  .health-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .health-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+  .health-card h4 { font-size: 0.8rem; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .health-inputs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .health-inputs input { width: 70px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font-size: 0.9rem; }
+  .health-inputs span { font-size: 0.8rem; color: var(--text2); }
+  .health-prog { background: var(--surface2); border-radius: 99px; height: 6px; overflow: hidden; }
+  .health-prog-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s; }
+  .health-badge { display: inline-block; margin-top: 6px; font-size: 0.72rem; font-weight: 600; background: var(--low); color: #fff; border-radius: 6px; padding: 2px 8px; }
+
+  /* ── Time blocks ── */
+  .blocks { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; transition: border-color .3s; }
+  .block.active { border-color: var(--accent); }
+  .block-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; user-select: none; }
+  .block-icon { font-size: 1.3rem; }
+  .block-name { font-weight: 700; flex: 1; }
+  .block-time { font-size: 0.8rem; color: var(--text2); }
+  .block-badge { background: var(--accent); color: #fff; border-radius: 99px; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; }
+  .block-chevron { color: var(--text2); transition: transform .25s; font-size: 0.9rem; }
+  .block.open .block-chevron { transform: rotate(180deg); }
+  .block-body { padding: 0 16px 14px; display: none; }
+  .block.open .block-body { display: block; }
+
+  /* ── Task list ── */
+  .task-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .task-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface2); border-radius: 10px; transition: opacity .2s; }
+  .task-item.done { opacity: .55; }
+  .task-item.moved { border-left: 3px solid var(--orange); }
+  .priority-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .p-high { background: var(--high); }
+  .p-mid  { background: var(--mid); }
+  .p-low  { background: var(--low); }
+  .task-name { flex: 1; font-size: 0.88rem; }
+  .task-cat { font-size: 0.72rem; color: var(--text2); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; }
+  .status-btn { font-size: 1.1rem; cursor: pointer; background: none; border: none; line-height: 1; flex-shrink: 0; }
+  .move-btn { font-size: 0.72rem; font-weight: 600; background: none; border: 1px solid var(--orange); color: var(--orange); border-radius: 6px; padding: 2px 7px; cursor: pointer; white-space: nowrap; }
+  .moved-badge { font-size: 0.68rem; background: var(--orange); color: #fff; border-radius: 5px; padding: 1px 6px; flex-shrink: 0; }
+
+  .add-task-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .add-task-row input, .add-task-row select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font-size: 0.82rem; }
+  .add-task-row input { flex: 1; min-width: 120px; }
+  .add-btn { padding: 6px 12px; background: var(--accent); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+  .add-btn:hover { opacity: .85; }
+
+  /* ── Affirmations ── */
+  .affirmation-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; box-shadow: var(--shadow); text-align: center; }
+  .affirmation-card .aff-text { font-size: 1.05rem; font-style: italic; color: var(--text); margin-bottom: 8px; line-height: 1.7; }
+  .affirmation-card .aff-source { font-size: 0.78rem; color: var(--text2); margin-bottom: 14px; }
+  .aff-meta { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .aff-timer { font-size: 0.8rem; color: var(--text2); }
+  .immerse-btn { padding: 8px 18px; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+  .immerse-btn:hover { opacity: .85; }
+  .immerse-countdown { font-size: 1.4rem; font-weight: 700; color: var(--accent); display: none; }
+
+  /* ── Books ── */
+  .books-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 24px; box-shadow: var(--shadow); }
+  .books-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .book-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--surface2); border-radius: 8px; }
+  .book-row label { flex: 1; font-size: 0.85rem; cursor: pointer; }
+  .book-row .author { font-size: 0.75rem; color: var(--text2); }
+  .book-row input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+  .del-book-btn { background: none; border: none; color: var(--high); cursor: pointer; font-size: 0.8rem; padding: 2px 6px; border-radius: 6px; }
+  .del-book-btn:hover { background: #fee2e2; }
+  .add-book-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .add-book-row input { flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font-size: 0.82rem; }
+
+  /* ── Immersion overlay ── */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100; align-items: center; justify-content: center; }
+  .overlay.show { display: flex; }
+  .overlay-box { background: var(--surface); border-radius: 20px; padding: 40px 32px; max-width: 480px; width: 90%; text-align: center; }
+  .overlay-box .ov-text { font-size: 1.2rem; font-style: italic; margin-bottom: 12px; line-height: 1.7; }
+  .overlay-box .ov-source { font-size: 0.82rem; color: var(--text2); margin-bottom: 24px; }
+  .ov-count { font-size: 3rem; font-weight: 800; color: var(--accent); margin-bottom: 20px; }
+  .ov-close { padding: 10px 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 0.9rem; color: var(--text); }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .health-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div>
+      <h1>Личный дашборд</h1>
+      <div class="date-label" id="dateLabel"></div>
+    </div>
+    <div class="header-right">
+      <button class="theme-btn" id="themeBtn" title="Сменить тему">🌙</button>
+    </div>
+  </header>
+
+  <!-- Reminder -->
+  <div class="reminder" id="reminder"></div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card"><div class="val" id="s-done">0</div><div class="lbl">Выполнено</div></div>
+    <div class="stat-card"><div class="val" id="s-active">0</div><div class="lbl">В работе</div></div>
+    <div class="stat-card"><div class="val" id="s-moved">0</div><div class="lbl">Перенесено</div></div>
+    <div class="stat-card"><div class="val" id="s-total">0</div><div class="lbl">Всего</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">0 из 0 задач выполнено</div>
+  </div>
+
+  <!-- Health -->
+  <div class="section-title">Трекер здоровья</div>
+  <div class="health-grid" id="healthGrid"></div>
+
+  <!-- Time blocks -->
+  <div class="section-title">Задачи дня</div>
+  <div class="blocks" id="blocksContainer"></div>
+
+  <!-- Affirmations -->
+  <div class="section-title">Аффирмации</div>
+  <div class="affirmation-card">
+    <div class="aff-text" id="affText">Загрузка…</div>
+    <div class="aff-source" id="affSource"></div>
+    <div class="aff-meta">
+      <div class="aff-timer" id="affTimer"></div>
+      <button class="immerse-btn" id="immerseBtn">Погрузиться (3 мин)</button>
+    </div>
+  </div>
+
+  <!-- Books -->
+  <div class="section-title">Источники аффирмаций</div>
+  <div class="books-section">
+    <div class="books-list" id="booksList"></div>
+    <div class="add-book-row">
+      <input id="bookTitle" placeholder="Название книги">
+      <input id="bookAuthor" placeholder="Автор">
+      <button class="add-btn" id="addBookBtn">+ Книга</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Immersion overlay -->
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div class="ov-text" id="ovText"></div>
+    <div class="ov-source" id="ovSource"></div>
+    <div class="ov-count" id="ovCount">3:00</div>
+    <button class="ov-close" id="ovClose">Закрыть</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// CONSTANTS & DEFAULTS
+// ─────────────────────────────────────────────
+const TODAY = new Date().toISOString().split('T')[0];
+
+const DEFAULT_BLOCKS = [
+  { id:'morning', icon:'🌅', name:'Утро', time:'07:00 – 09:00', start:7, end:9 },
+  { id:'work1',   icon:'💼', name:'Работа — первая половина', time:'09:00 – 13:00', start:9, end:13 },
+  { id:'lunch',   icon:'🥗', name:'Обед', time:'13:00 – 14:00', start:13, end:14 },
+  { id:'work2',   icon:'📋', name:'Работа — вторая половина', time:'14:00 – 18:00', start:14, end:18 },
+  { id:'evening', icon:'🌙', name:'Вечер', time:'18:00 – 22:00', start:18, end:22 },
+];
+
+const DEFAULT_TASKS = {
+  morning: [
+    { id:'t1', name:'Йога',                 priority:'high', cat:'Здоровье' },
+    { id:'t2', name:'Медитация',             priority:'high', cat:'Здоровье' },
+    { id:'t3', name:'Завтрак',               priority:'mid',  cat:'Здоровье' },
+    { id:'t4', name:'Вовремя выйти на работу', priority:'high', cat:'Личное' },
+  ],
+  work1: [
+    { id:'t5', name:'Рабочие задачи (основные)',  priority:'high', cat:'Работа' },
+    { id:'t6', name:'Чтение на английском',        priority:'mid',  cat:'Английский' },
+    { id:'t7', name:'Практика спикинга / тест',    priority:'mid',  cat:'Английский' },
+  ],
+  lunch: [
+    { id:'t8', name:'Покушать',                    priority:'high', cat:'Обед' },
+    { id:'t9', name:'Прогулка или ходьба в офисе', priority:'mid',  cat:'Здоровье' },
+  ],
+  work2: [
+    { id:'t10', name:'Рабочие вопросы (вторая половина)', priority:'high', cat:'Работа' },
+    { id:'t11', name:'Личные дела / задачи',               priority:'mid',  cat:'Личное' },
+  ],
+  evening: [
+    { id:'t12', name:'Вечерние личные задачи', priority:'mid', cat:'Личное' },
+  ],
+};
+
+const DEFAULT_BOOKS = [
+  { id:'b1', title:'The Power of Now', author:'Экхарт Толле', active:true },
+  { id:'b2', title:'Благодарность',    author:'Луиза Хей',    active:true },
+  { id:'b3', title:'Атомные привычки', author:'Джеймс Клир',  active:true },
+  { id:'b4', title:'Магия утра',       author:'Хэл Элрод',    active:true },
+];
+
+const AFFIRMATIONS = {
+  b1: [
+    'Единственный момент, в котором ты можешь жить, — это настоящее.',
+    'Ты не являешься своими мыслями. Ты тот, кто осознаёт их.',
+    'Принятие этого момента таким, какой он есть, освобождает тебя.',
+    'Внутренний покой — это твоё естественное состояние.',
+    'Присутствие — это путь к истинной силе.',
+  ],
+  b2: [
+    'Я люблю и принимаю себя таким, какой я есть.',
+    'Я благодарен за всё хорошее в своей жизни.',
+    'Жизнь любит меня, и я принимаю это с радостью.',
+    'Каждый день приносит мне новые возможности для роста.',
+    'Я достоин лучшего, и лучшее приходит ко мне.',
+  ],
+  b3: [
+    'Маленькие привычки складываются в большие перемены.',
+    'Ты не поднимаешься до уровня своих целей — ты падаешь до уровня своих систем.',
+    'Каждое действие — это голос в пользу того, кем ты хочешь стать.',
+    'Прогресс важнее совершенства.',
+    'Лучший момент начать — прямо сейчас.',
+  ],
+  b4: [
+    'Первые часы дня определяют, каким он будет.',
+    'Каждое утро — это второй шанс.',
+    'Развивай себя до того, как мир потребует этого от тебя.',
+    'Твои утренние ритуалы строят твою жизнь.',
+    'Просыпаясь с намерением, ты уже опережаешь 90%.',
+  ],
+  gratitude: [
+    'Я благодарен за тех, кто рядом со мной.',
+    'Я благодарен за крышу над головой и еду на столе.',
+    'Я ценю своё здоровье и силу своего тела.',
+    'Я благодарен за возможность учиться и расти.',
+    'Каждый вдох — подарок, за который я признателен.',
+  ],
+};
+
+const HEALTH_METRICS = [
+  { id:'sleep', icon:'😴', label:'Сон',  unit:'ч',      goal:8 },
+  { id:'water', icon:'💧', label:'Вода', unit:'л',      goal:2 },
+  { id:'steps', icon:'👟', label:'Шаги', unit:'шагов',  goal:10000 },
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+function loadState() {
+  const tasks  = JSON.parse(localStorage.getItem('tasks_'  + TODAY) || 'null');
+  const health = JSON.parse(localStorage.getItem('health_' + TODAY) || '{}');
+  const books  = JSON.parse(localStorage.getItem('books')           || 'null');
+  const affIdx = JSON.parse(localStorage.getItem('affIdx_' + TODAY) || '0');
+  const affSeen = JSON.parse(localStorage.getItem('affSeen_' + TODAY) || '[]');
+  const lastAff = parseInt(localStorage.getItem('lastAff_' + TODAY) || '0');
+  return {
+    tasks: tasks || JSON.parse(JSON.stringify(DEFAULT_TASKS)),
+    health,
+    books: books || JSON.parse(JSON.stringify(DEFAULT_BOOKS)),
+    affIdx,
+    affSeen,
+    lastAff,
+  };
+}
+
+function saveState(state) {
+  localStorage.setItem('tasks_'  + TODAY, JSON.stringify(state.tasks));
+  localStorage.setItem('health_' + TODAY, JSON.stringify(state.health));
+  localStorage.setItem('books',           JSON.stringify(state.books));
+  localStorage.setItem('affIdx_' + TODAY, JSON.stringify(state.affIdx));
+  localStorage.setItem('affSeen_'+ TODAY, JSON.stringify(state.affSeen));
+  localStorage.setItem('lastAff_'+ TODAY, JSON.stringify(state.lastAff));
+}
+
+let S = loadState();
+
+// carry-over from yesterday
+(function carryOver() {
+  const yesterday = new Date(Date.now() - 864e5).toISOString().split('T')[0];
+  const old = JSON.parse(localStorage.getItem('tasks_' + yesterday) || 'null');
+  if (!old) return;
+  let carried = false;
+  Object.keys(old).forEach(bid => {
+    (old[bid] || []).forEach(t => {
+      if (t.status !== 'done') {
+        const exists = (S.tasks[bid] || []).find(x => x.id === t.id);
+        if (!exists) {
+          if (!S.tasks[bid]) S.tasks[bid] = [];
+          S.tasks[bid].push({ ...t, status:'moved', moved:true });
+          carried = true;
+        }
+      }
+    });
+  });
+  if (carried) saveState(S);
+})();
+
+// ─────────────────────────────────────────────
+// THEME
+// ─────────────────────────────────────────────
+const themeBtn = document.getElementById('themeBtn');
+let dark = localStorage.getItem('theme') === 'dark';
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeBtn.textContent = dark ? '☀️' : '🌙';
+}
+applyTheme();
+themeBtn.addEventListener('click', () => { dark = !dark; localStorage.setItem('theme', dark ? 'dark':'light'); applyTheme(); });
+
+// ─────────────────────────────────────────────
+// DATE
+// ─────────────────────────────────────────────
+const days = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function updateDate() {
+  const d = new Date();
+  document.getElementById('dateLabel').textContent =
+    `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+updateDate();
+
+// ─────────────────────────────────────────────
+// HEALTH
+// ─────────────────────────────────────────────
+function renderHealth() {
+  const grid = document.getElementById('healthGrid');
+  grid.innerHTML = '';
+  HEALTH_METRICS.forEach(m => {
+    const val = parseFloat(S.health[m.id] || 0);
+    const pct = Math.min(100, (val / m.goal) * 100);
+    const done = val >= m.goal;
+    grid.innerHTML += `
+      <div class="health-card">
+        <h4>${m.icon} ${m.label}</h4>
+        <div class="health-inputs">
+          <input type="number" id="h_${m.id}" value="${val || ''}" placeholder="0" step="${m.id==='steps'?500:0.1}" min="0">
+          <span>/ ${m.goal} ${m.unit}</span>
+        </div>
+        <div class="health-prog"><div class="health-prog-fill" style="width:${pct}%;background:${done?'var(--low)':'var(--accent)'}"></div></div>
+        ${done ? '<span class="health-badge">Цель!</span>' : ''}
+      </div>`;
+  });
+  HEALTH_METRICS.forEach(m => {
+    document.getElementById('h_' + m.id).addEventListener('input', e => {
+      S.health[m.id] = parseFloat(e.target.value) || 0;
+      saveState(S);
+      renderHealth();
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+// ACTIVE BLOCK
+// ─────────────────────────────────────────────
+function getActiveBlockId() {
+  const h = new Date().getHours() + new Date().getMinutes()/60;
+  for (const b of DEFAULT_BLOCKS) {
+    if (h >= b.start && h < b.end) return b.id;
+  }
+  return null;
+}
+
+// ─────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────
+function computeStats() {
+  let done=0, moved=0, total=0;
+  Object.values(S.tasks).forEach(arr => (arr||[]).forEach(t => {
+    total++;
+    if (t.status === 'done') done++;
+    else if (t.status === 'moved') moved++;
+  }));
+  return { done, active: total-done, moved, total };
+}
+
+function renderStats() {
+  const st = computeStats();
+  document.getElementById('s-done').textContent   = st.done;
+  document.getElementById('s-active').textContent = st.active;
+  document.getElementById('s-moved').textContent  = st.moved;
+  document.getElementById('s-total').textContent  = st.total;
+  const pct = st.total ? Math.round(st.done/st.total*100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent =
+    `${st.done} из ${st.total} задач выполнено (${pct}%)`;
+}
+
+// ─────────────────────────────────────────────
+// BLOCKS & TASKS
+// ─────────────────────────────────────────────
+const priorityOrder = { high:0, mid:1, low:2 };
+const priorityClass = { high:'p-high', mid:'p-mid', low:'p-low' };
+const priorityLabel = { high:'Высокий', mid:'Средний', low:'Низкий' };
+
+function sortTasks(arr) {
+  return [...arr].sort((a,b) => (priorityOrder[a.priority]||2) - (priorityOrder[b.priority]||2));
+}
+
+function getNextBlockId(curId) {
+  const idx = DEFAULT_BLOCKS.findIndex(b => b.id === curId);
+  if (idx < 0 || idx >= DEFAULT_BLOCKS.length - 1) return null;
+  return DEFAULT_BLOCKS[idx + 1].id;
+}
+
+function moveTask(fromBlockId, taskId) {
+  const nextId = getNextBlockId(fromBlockId);
+  if (!nextId) { alert('Нет следующего блока!'); return; }
+  const arr = S.tasks[fromBlockId] || [];
+  const idx = arr.findIndex(t => t.id === taskId);
+  if (idx === -1) return;
+  const task = arr.splice(idx, 1)[0];
+  task.status = 'moved'; task.moved = true;
+  if (!S.tasks[nextId]) S.tasks[nextId] = [];
+  S.tasks[nextId].push(task);
+  saveState(S);
+  renderAll();
+}
+
+function toggleStatus(blockId, taskId) {
+  const t = (S.tasks[blockId]||[]).find(x => x.id === taskId);
+  if (!t) return;
+  if (t.status === 'done') t.status = t.moved ? 'moved' : 'pending';
+  else t.status = 'done';
+  saveState(S);
+  renderAll();
+}
+
+let openBlocks = {};
+
+function renderBlocks() {
+  const container = document.getElementById('blocksContainer');
+  const activeId = getActiveBlockId();
+  container.innerHTML = '';
+
+  DEFAULT_BLOCKS.forEach(block => {
+    const tasks = sortTasks(S.tasks[block.id] || []);
+    const isActive = block.id === activeId;
+    if (!(block.id in openBlocks)) openBlocks[block.id] = isActive;
+    const isOpen = openBlocks[block.id];
+    const openCount = tasks.filter(t => t.status !== 'done').length;
+
+    const div = document.createElement('div');
+    div.className = 'block' + (isActive ? ' active' : '') + (isOpen ? ' open' : '');
+    div.innerHTML = `
+      <div class="block-header" data-bid="${block.id}">
+        <span class="block-icon">${block.icon}</span>
+        <span class="block-name">${block.name}</span>
+        <span class="block-time">${block.time}</span>
+        ${openCount > 0 ? `<span class="block-badge">${openCount}</span>` : ''}
+        <span class="block-chevron">▾</span>
+      </div>
+      <div class="block-body">
+        <ul class="task-list" id="tl_${block.id}">
+          ${tasks.map(t => renderTaskHTML(block.id, t)).join('')}
+        </ul>
+        <div class="add-task-row">
+          <input id="new_${block.id}" placeholder="Новая задача…">
+          <select id="pri_${block.id}">
+            <option value="high">Высокий</option>
+            <option value="mid" selected>Средний</option>
+            <option value="low">Низкий</option>
+          </select>
+          <input id="cat_${block.id}" placeholder="Категория" style="max-width:120px">
+          <button class="add-btn" data-bid="${block.id}">+ Добавить</button>
+        </div>
+      </div>`;
+    container.appendChild(div);
+
+    div.querySelector('.block-header').addEventListener('click', () => {
+      openBlocks[block.id] = !openBlocks[block.id];
+      div.classList.toggle('open', openBlocks[block.id]);
+    });
+
+    div.querySelector('.add-btn').addEventListener('click', () => {
+      const inp = document.getElementById('new_' + block.id);
+      const name = inp.value.trim();
+      if (!name) return;
+      const pri = document.getElementById('pri_' + block.id).value;
+      const cat = document.getElementById('cat_' + block.id).value.trim() || 'Личное';
+      if (!S.tasks[block.id]) S.tasks[block.id] = [];
+      S.tasks[block.id].push({ id:'u'+Date.now(), name, priority:pri, cat, status:'pending' });
+      saveState(S);
+      inp.value = '';
+      renderAll();
+    });
+
+    tasks.forEach(t => {
+      const sb = div.querySelector(`[data-status="${t.id}"]`);
+      if (sb) sb.addEventListener('click', () => toggleStatus(block.id, t.id));
+      const mb = div.querySelector(`[data-move="${t.id}"]`);
+      if (mb) mb.addEventListener('click', () => moveTask(block.id, t.id));
+    });
+  });
+}
+
+function renderTaskHTML(blockId, t) {
+  const done   = t.status === 'done';
+  const moved  = t.status === 'moved' || t.moved;
+  const icon   = done ? '✅' : (moved ? '🟠' : '⚪');
+  const cls    = done ? 'done' : (moved ? 'moved' : '');
+  const nextId = getNextBlockId(blockId);
+  return `
+    <li class="task-item ${cls}">
+      <div class="priority-dot ${priorityClass[t.priority]||'p-low'}"></div>
+      <span class="task-name">${t.name}</span>
+      <span class="task-cat">${t.cat}</span>
+      ${moved && !done ? '<span class="moved-badge">перенесено</span>' : ''}
+      ${nextId && !done ? `<button class="move-btn" data-move="${t.id}">→ Перенести</button>` : ''}
+      <button class="status-btn" data-status="${t.id}" title="${done?'Отметить активной':'Отметить выполненной'}">${icon}</button>
+    </li>`;
+}
+
+// ─────────────────────────────────────────────
+// REMINDER
+// ─────────────────────────────────────────────
+function renderReminder() {
+  const activeId = getActiveBlockId();
+  const now = new Date();
+  const hm = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const block = DEFAULT_BLOCKS.find(b => b.id === activeId);
+  const el = document.getElementById('reminder');
+  if (!block) { el.textContent = ''; el.style.display='none'; return; }
+  const open = (S.tasks[activeId]||[]).filter(t => t.status !== 'done').length;
+  el.style.display = '';
+  el.textContent = `Сейчас ${block.name} ${hm} — открытых задач: ${open}. ${open > 0 ? 'Закрой их, пока время есть.' : 'Отлично, все задачи закрыты!'}`;
+}
+
+// ─────────────────────────────────────────────
+// AFFIRMATIONS
+// ─────────────────────────────────────────────
+function getActiveAffirmations() {
+  const pool = [];
+  S.books.forEach(b => {
+    if (!b.active) return;
+    const lines = AFFIRMATIONS[b.id] || b.lines || [];
+    lines.forEach(line => pool.push({ text: line, source: b.title }));
+  });
+  (AFFIRMATIONS.gratitude || []).forEach(line => pool.push({ text: line, source: 'Слова благодарности' }));
+  return pool;
+}
+
+let currentAff = null;
+
+function pickAffirmation() {
+  const pool = getActiveAffirmations();
+  if (!pool.length) return null;
+  let unseen = pool.filter((_, i) => !S.affSeen.includes(i));
+  if (!unseen.length) { S.affSeen = []; unseen = pool; }
+  const poolIdx = Math.floor(Math.random() * pool.length);
+  const aff = pool[poolIdx];
+  if (!S.affSeen.includes(poolIdx)) S.affSeen.push(poolIdx);
+  S.lastAff = Date.now();
+  saveState(S);
+  return aff;
+}
+
+function renderAffirmation() {
+  const now = Date.now();
+  const TWO_HOURS = 2 * 60 * 60 * 1000;
+  if (!currentAff || (now - S.lastAff >= TWO_HOURS)) {
+    currentAff = pickAffirmation();
+  }
+  if (!currentAff) return;
+  document.getElementById('affText').textContent = `«${currentAff.text}»`;
+  document.getElementById('affSource').textContent = `— ${currentAff.source}`;
+
+  const next = S.lastAff + TWO_HOURS - now;
+  const nm = Math.floor(next / 60000);
+  const ns = Math.floor((next % 60000) / 1000);
+  document.getElementById('affTimer').textContent = `Следующая через ${nm}м ${ns}с`;
+}
+
+// Immersion
+let immersing = false; let immerseTimer = null;
+document.getElementById('immerseBtn').addEventListener('click', () => {
+  if (!currentAff) return;
+  document.getElementById('ovText').textContent   = `«${currentAff.text}»`;
+  document.getElementById('ovSource').textContent = `— ${currentAff.source}`;
+  document.getElementById('overlay').classList.add('show');
+  startImmerse();
+});
+document.getElementById('ovClose').addEventListener('click', stopImmerse);
+document.getElementById('overlay').addEventListener('click', e => { if (e.target === e.currentTarget) stopImmerse(); });
+
+function startImmerse() {
+  let sec = 180;
+  clearInterval(immerseTimer);
+  tick();
+  immerseTimer = setInterval(() => { sec--; if (sec <= 0) { clearInterval(immerseTimer); document.getElementById('overlay').classList.remove('show'); } else tick(); }, 1000);
+  function tick() {
+    const m = Math.floor(sec/60); const s = sec%60;
+    document.getElementById('ovCount').textContent = m+':'+(s<10?'0':'')+s;
+  }
+}
+function stopImmerse() { clearInterval(immerseTimer); document.getElementById('overlay').classList.remove('show'); }
+
+// ─────────────────────────────────────────────
+// BOOKS
+// ─────────────────────────────────────────────
+function renderBooks() {
+  const list = document.getElementById('booksList');
+  list.innerHTML = '';
+  S.books.forEach(b => {
+    const row = document.createElement('div');
+    row.className = 'book-row';
+    row.innerHTML = `
+      <input type="checkbox" id="bk_${b.id}" ${b.active ? 'checked' : ''}>
+      <label for="bk_${b.id}"><strong>${b.title}</strong> <span class="author">— ${b.author}</span></label>
+      <button class="del-book-btn" data-bookid="${b.id}" title="Удалить">✕</button>`;
+    row.querySelector('input').addEventListener('change', e => {
+      b.active = e.target.checked; saveState(S); currentAff = null; renderAffirmation();
+    });
+    row.querySelector('.del-book-btn').addEventListener('click', () => {
+      S.books = S.books.filter(x => x.id !== b.id); saveState(S); renderBooks(); currentAff = null; renderAffirmation();
+    });
+    list.appendChild(row);
+  });
+}
+
+document.getElementById('addBookBtn').addEventListener('click', () => {
+  const title  = document.getElementById('bookTitle').value.trim();
+  const author = document.getElementById('bookAuthor').value.trim();
+  if (!title) return;
+  S.books.push({ id:'b'+Date.now(), title, author: author||'Неизвестно', active:true, lines:[] });
+  saveState(S);
+  document.getElementById('bookTitle').value = '';
+  document.getElementById('bookAuthor').value = '';
+  renderBooks();
+});
+
+// ─────────────────────────────────────────────
+// RENDER ALL
+// ─────────────────────────────────────────────
+function renderAll() {
+  renderHealth();
+  renderBlocks();
+  renderStats();
+  renderReminder();
+  renderAffirmation();
+  renderBooks();
+}
+
+renderAll();
+
+// Tick every 30s
+setInterval(() => {
+  renderReminder();
+  renderAffirmation();
+  renderStats();
+  renderBlocks();
+}, 30000);
+</script>
+</body>
+</html>
